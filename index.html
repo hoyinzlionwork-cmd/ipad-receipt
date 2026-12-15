@@ -20,6 +20,9 @@
   input.f:focus{border-color:#1a1a1a}
   .lbl{font-weight:700;font-size:15px;margin:18px 0 6px}
   .hint{color:#666;font-size:14px;margin-top:6px}
+  .cam{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:120px;border:2px dashed #999;border-radius:14px;background:#fff;font:inherit;font-size:18px;font-weight:800;color:#1a1a1a;cursor:pointer}
+  .shot{display:block;width:100%;max-height:260px;object-fit:contain;border:1.5px solid #1a1a1a;border-radius:12px;background:#fafafa}
+  .thumb{display:block;width:100%;max-width:220px;border:1px solid #ccc;border-radius:8px}
   .err{color:#E8323F;font-weight:700;font-size:15px;margin-top:10px}
   .btn{display:block;width:100%;border:0;border-radius:14px;padding:16px;font-size:18px;font-weight:800;cursor:pointer;background:#1a1a1a;color:#fff}
   .btn:disabled{background:#efefef;color:#8a8a8a;border:1.5px solid #ddd;cursor:default}
@@ -94,7 +97,7 @@ async function api(fn,a){ if(!LIVE) return MOCK[fn](a);
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let S0=()=>({step:1,q:'',res:null,err:'',p:null,with:'',checks:[0,0,0,0,0],serial:'',agree:false,sig:null,email:'',busy:false,done:null});
+let S0=()=>({step:1,q:'',res:null,err:'',p:null,with:'',checks:[0,0,0,0,0],photo:null,agree:false,sig:null,email:'',busy:false,done:null});
 let st=S0();
 const steps=n=>`<div class="steps">${[1,2,3].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</div>`;
 const who=()=>`<div class="who"><b>${esc(st.p.name)}</b>　${esc(st.p.line)}<div>${esc(st.p.model)}</div></div>`;
@@ -109,15 +112,17 @@ function view(){
     <div class="opts">${['廠商','導領部'].map(w=>`<button class="opt ${st.with===w?'on':''}" data-w="${w}">${w}人員</button>`).join('')}</div>
     <h1 style="margin-top:22px">驗機</h1><div class="sub">打開盒子，每一項確認正常就點一下。</div>
     ${checksFor(st.p.model).map(([a,b],i)=>`<button class="chk ${st.checks[i]?'on':''}" data-i="${i}"><span class="box">${st.checks[i]?'✓':''}</span><span><b>${a}</b><span>${b}</span></span></button>`).join('')}
-    <div class="lbl">設備序號（盒上貼紙）</div>
-    <input class="f" id="sn" value="${esc(st.serial)}" placeholder="例：K7XQ2M9R4P" inputmode="email" autocapitalize="characters" autocorrect="off" autocomplete="off" spellcheck="false" style="letter-spacing:1px">
-    <div class="hint">英文和數字，打不出來請把鍵盤切成英文。</div>${st.err?`<div class="err">${esc(st.err)}</div>`:''}
+    <div class="lbl">拍盒上的序號貼紙</div>
+    <input type="file" id="cam" accept="image/*" capture="environment" hidden>
+    ${st.photo?`<img class="shot" src="${st.photo}" alt="序號貼紙照片"><div style="margin-top:6px"><button class="link" id="retake">拍得不清楚，重拍</button></div>`
+      :`<button class="cam" id="shoot">${st.shooting?'處理照片中…':'點這裡拍照'}</button>`}
+    <div class="hint">對準盒子背面寫「Serial No.」的貼紙，字要拍得清楚。</div>${st.err?`<div class="err">${esc(st.err)}</div>`:''}
     <div class="warn">有任何一項不正常，請不要往下填，直接告訴現場工作人員。</div>
     <div style="margin-top:12px"><button class="link" id="back1">不是我，重新找名字</button></div></main>
-    <div class="bar"><div class="in"><div class="need ${st.err?'err':''}" id="need">${st.err?'序號要改：'+esc(st.err):need2()}</div><button class="btn" id="nx" ${need2()?'disabled':''}>下一步：同意書與簽名</button></div></div>`;
+    <div class="bar"><div class="in"><div class="need ${st.err?'err':''}" id="need">${st.err?esc(st.err):need2()}</div><button class="btn" id="nx" ${need2()?'disabled':''}>下一步：同意書與簽名</button></div></div>`;
   return `<main>${steps(3)}${who()}
     <div class="doc"><h3>設備驗收同意書</h3><div class="c">導領人員 ${isPad(st.p.model)?'iPad mini':'平板'} 團購</div>
-      <div class="kv"><div class="k">機型</div><div>${esc(st.p.model)}</div><div class="k">設備序號</div><div><b>${esc(st.serial)}</b></div><div class="k">保固</div><div>一年</div><div class="k">驗收對象</div><div>${esc(st.with)}人員</div><div class="k">驗收結果</div><div>五項皆正常</div></div>
+      <div class="kv"><div class="k">機型</div><div>${esc(st.p.model)}</div><div class="k">序號照片</div><div><img class="thumb" src="${st.photo}" alt="序號貼紙照片"></div><div class="k">保固</div><div>一年</div><div class="k">驗收對象</div><div>${esc(st.with)}人員</div><div class="k">驗收結果</div><div>五項皆正常</div></div>
       <ol>${TERMS(st.p.role).map(t=>`<li>${t}</li>`).join('')}</ol>
       <p>本人確認：本平板為本人個人財產，非公司資產；簽署本同意書後，保管、使用、遺失、失竊、損壞及維修均由本人自行負責。</p></div>
     <button class="chk agree ${st.agree?'on':''}" id="ag"><span class="box">${st.agree?'✓':''}</span><span><b>本人已閱讀並同意以上事項</b></span></button>
@@ -136,11 +141,11 @@ function results(){
   return (st.res.length>1?`<div class="sub" style="margin-top:14px">${new Set(st.res.map(p=>p.name)).size>1?'找到 '+st.res.length+' 位，請選您自己。':'有同名的人，請看線別選您自己。'}</div>`:'')+st.res.map((p,i)=>p.signed
     ?`<div class="card done"><div><div class="nm">${esc(p.name)}</div><div class="meta">${esc(p.line)}・${esc(p.model)}</div><div class="meta"><b>已經簽收過了</b>（${esc(p.signed.at)}，${esc(p.signed.id)}）。有問題請找工作人員。</div></div></div>`
     :`<button class="card" data-p="${i}"><div><div class="nm">${esc(p.name)}</div><div class="meta">${esc(p.line)}</div><div class="meta"><b>${esc(p.model)}</b></div></div><span class="go">是我 →</span></button>`).join('') }
-const need2=()=>!st.with?'請選擇跟誰一起驗收':!st.checks.every(Boolean)?'五項都要確認':!st.serial?'請輸入序號':!/^[A-Z0-9]{10,12}$/.test(st.serial)?'序號是 10–12 碼英文數字':'';
+const need2=()=>!st.with?'請選擇跟誰一起驗收':!st.checks.every(Boolean)?'五項都要確認':!st.photo?'請拍序號貼紙':'';
 const okMail=e=>/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(e);
 const need3=()=>!st.agree?'請勾選同意':!st.sig?'請簽名':!st.email?'請輸入 Email':!okMail(st.email)?'Email 格式不對':'';
 function done(){ const d=st.done; return `<main><div class="ok"><div class="mark">✓</div><h1>驗收完成</h1><div class="sub">請把這個畫面給現場工作人員看。</div></div>
-  <div class="receipt"><div class="kv"><div class="k">單號</div><div class="big">${esc(d.id)}</div><div class="k">姓名</div><div><b>${esc(d.name)}</b>（${esc(d.line)}）</div><div class="k">機型</div><div>${esc(d.model)}</div><div class="k">設備序號</div><div class="big">${esc(d.serial)}</div><div class="k">保固</div><div>一年</div><div class="k">驗收對象</div><div>${esc(d.with)}人員</div><div class="k">簽收時間</div><div>${esc(d.at)}</div></div></div>
+  <div class="receipt"><div class="kv"><div class="k">單號</div><div class="big">${esc(d.id)}</div><div class="k">姓名</div><div><b>${esc(d.name)}</b>（${esc(d.line)}）</div><div class="k">機型</div><div>${esc(d.model)}</div>${st.photo?`<div class="k">序號照片</div><div><img class="thumb" src="${st.photo}" alt="序號貼紙照片"></div>`:''}<div class="k">保固</div><div>一年</div><div class="k">驗收對象</div><div>${esc(d.with)}人員</div><div class="k">簽收時間</div><div>${esc(d.at)}</div></div></div>
   <div class="sub" style="margin-top:14px;text-align:center">${d.mailed?`副本已寄到 <b>${esc(d.email)}</b>`:`副本稍後會寄到 <b>${esc(d.email)}</b>`}<br>沒收到請看垃圾郵件匣，或先截圖這個畫面。</div></main>` }
 
 function render(){ $('#app').innerHTML=view(); bind() }
@@ -153,13 +158,16 @@ function bind(){
   if(st.done) return;
   if(st.step===1){ const f=$('#sf'), q=$('#q');
     f.onsubmit=async e=>{ e.preventDefault(); st.q=q.value.trim(); st.err=''; if(!st.q.replace(/\s/g,'').length){ st.err='請輸入姓名'; st.res=null; render(); return }
-      st.busy=true; render(); try{ st.res=await api('search',st.q) }catch(x){ st.err='連線有問題，請再按一次搜尋'; st.res=null } st.busy=false; render() };
+      st.busy=true; render(); try{ st.res=await find(st.q) }catch(x){ st.err='連線有問題，請再按一次搜尋'; st.res=null } st.busy=false; render() };
     document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{ st.p=st.res[+b.dataset.p]; st.err=''; go(2); render(); scrollTo(0,0) });
     if(!st.res) q.focus() }
   if(st.step===2){
     document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{ st.with=b.dataset.w; render() });
     document.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.i; st.checks[i]=st.checks[i]?0:1; render() });
-    const sn=$('#sn'); sn.addEventListener('compositionend',()=>sn.oninput({})); sn.oninput=e=>{ if(e.isComposing) return; if(st.err){ st.err=''; const er=document.querySelector('.err'); if(er) er.remove() } const v=sn.value.toUpperCase().replace(/[^A-Z0-9]/g,''); if(sn.value!==v) sn.value=v; st.serial=v; const n=need2(); const nd=$('#need'); nd.className='need'; nd.textContent=n; $('#nx').disabled=!!n };
+    const cam=$('#cam'), open=()=>{ cam.value=''; cam.click() };
+    if($('#shoot')) $('#shoot').onclick=open; if($('#retake')) $('#retake').onclick=open;
+    cam.onchange=async()=>{ const f=cam.files&&cam.files[0]; if(!f) return; st.shooting=true; st.err=''; render();
+      try{ st.photo=await shrink(f) }catch(x){ st.err='照片讀不到，請再拍一次' } st.shooting=false; render() };
     $('#nx').onclick=()=>{ st.err=''; go(3); render(); scrollTo(0,0) };
     $('#back1').onclick=()=>history.back() }
   if(st.step===3){
@@ -171,11 +179,11 @@ function bind(){
 }
 function upd3(){ const n=need3(); st.err=''; const e=$('#need'); e.className='need'; e.textContent=n; $('#go').disabled=!!n||st.busy }
 async function send(){ if(need3()||st.busy) return; st.busy=true; st.err=''; render();
-  try{ st.done=await api('submit',{key:st.p.key,serial:st.serial,checks:st.checks.map(Boolean),with:st.with,agree:st.agree,sig:st.sig,email:st.email}) }
+  try{ st.done=await api('submit',{key:st.p.key,photo:st.photo,checks:st.checks.map(Boolean),with:st.with,agree:st.agree,sig:st.sig,email:st.email}) }
   catch(x){ const m=String(x&&x.message||x||'').replace(/^(\w*Error|Exception):\s*/,'');
     st.err=/[\u4e00-\u9fff]/.test(m)?m:'網路不穩，請再按一次「確認送出」（不會重複簽收）';
-    if(/序號/.test(st.err)) go(2) }
-  st.busy=false; render(); if(st.done) scrollTo(0,0); else if(st.step===2) $('#sn').scrollIntoView({block:'center'}) }
+    if(/照片|序號|五項|跟誰/.test(st.err)) go(2) }
+  st.busy=false; render(); if(st.done) scrollTo(0,0); else if(st.step===2){ const e=$('.err'); if(e) e.scrollIntoView({block:'center'}) } }
 function pad(c){ const r=c.getBoundingClientRect(), d=devicePixelRatio||1; c.width=r.width*d; c.height=r.height*d; const g=c.getContext('2d'); g.scale(d,d); g.lineWidth=3; g.lineCap='round'; g.lineJoin='round'; g.strokeStyle='#1a1a1a';
   if(st.sig){ const im=new Image(); im.onload=()=>g.drawImage(im,0,0,r.width,r.height); im.src=st.sig }
   let on=false,last=null,len=0; const pt=e=>{ const b=c.getBoundingClientRect(); return [e.clientX-b.left,e.clientY-b.top] };
@@ -183,7 +191,19 @@ function pad(c){ const r=c.getBoundingClientRect(), d=devicePixelRatio||1; c.wid
   c.onpointermove=e=>{ if(!on) return; const p=pt(e); len+=Math.hypot(p[0]-last[0],p[1]-last[1]); g.beginPath(); g.moveTo(...last); g.lineTo(...p); g.stroke(); last=p };
   c.onpointerup=c.onpointercancel=()=>{ if(!on) return; on=false; if(len<40) return; const o=document.createElement('canvas'); o.width=500; o.height=Math.round(500*c.height/c.width); const og=o.getContext('2d'); og.fillStyle='#fff'; og.fillRect(0,0,o.width,o.height); og.drawImage(c,0,0,o.width,o.height); st.sig=o.toDataURL('image/png'); upd3() } }
 render();
-if(LIVE) api('warm').catch(()=>{});  // 打開網頁就先叫醒後台，輸入名字時就不用等冷啟動
+/* 打開網頁就載入名單，搜尋在手機上做（不用每次等後台）；載入失敗才改問後台 */
+const VARIANT={'峯':'峰','鎭':'鎮','恒':'恆','臺':'台','眞':'真','羣':'群','綫':'線'};
+const fold=s=>String(s||'').replace(/[\s　]/g,'').replace(/[（(].*?[）)]/g,'').replace(/[峯鎭恒臺眞羣綫]/g,c=>VARIANT[c]);
+let DATA=null; const loading=api('warm').then(d=>(DATA=d&&d.list?d:null)).catch(()=>null);
+async function find(q){ await loading; if(!DATA) return api('search',q);
+  const n=fold(q); if(!n) return []; const ex=DATA.list.filter(p=>fold(p.name)===n);
+  const hits=ex.length?ex:DATA.list.filter(p=>fold(p.name).includes(n)); if(hits.length>5) return {more:hits.length};
+  return hits.map(p=>({...p,signed:DATA.signed[p.name+'｜'+p.line]||null})) }
+/* 照片縮到長邊 1600、存成 JPEG，上傳快、後台看得清楚 */
+function shrink(file){ return new Promise((ok,no)=>{ const u=URL.createObjectURL(file), im=new Image();
+  im.onload=()=>{ const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)), c=document.createElement('canvas'); c.width=Math.round(im.naturalWidth*k); c.height=Math.round(im.naturalHeight*k);
+    const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(im,0,0,c.width,c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg',0.82)) };
+  im.onerror=()=>{ URL.revokeObjectURL(u); no(new Error('bad image')) }; im.src=u }) }
 </script>
 </body>
 </html>
