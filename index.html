@@ -85,7 +85,7 @@ const API='https://script.google.com/macros/s/AKfycbxzOgBi5SxuYRqD-w9K64QC9tipmC
 const LIVE=true;
 async function api(fn,a){ if(!LIVE) return MOCK[fn](a);
   const ac=new AbortController(), t=setTimeout(()=>ac.abort(), fn==='submit'?60000:25000);  // 網路卡住時逾時，讓領隊可以再按一次
-  try{ const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(fn==='search'?{action:'search',q:a}:{action:'submit',p:a}),signal:ac.signal});
+  try{ const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(fn==='submit'?{action:'submit',p:a}:{action:fn,q:a}),signal:ac.signal});
     const j=await r.json(); if(!j.ok) throw new Error(j.error); return j.data } finally{ clearTimeout(t) } }
 
 const $=s=>document.querySelector(s);
@@ -178,6 +178,7 @@ function pad(c){ const r=c.getBoundingClientRect(), d=devicePixelRatio||1; c.wid
   c.onpointermove=e=>{ if(!on) return; const p=pt(e); len+=Math.hypot(p[0]-last[0],p[1]-last[1]); g.beginPath(); g.moveTo(...last); g.lineTo(...p); g.stroke(); last=p };
   c.onpointerup=c.onpointercancel=()=>{ if(!on) return; on=false; if(len<40) return; const o=document.createElement('canvas'); o.width=500; o.height=Math.round(500*c.height/c.width); const og=o.getContext('2d'); og.fillStyle='#fff'; og.fillRect(0,0,o.width,o.height); og.drawImage(c,0,0,o.width,o.height); st.sig=o.toDataURL('image/png'); upd3() } }
 render();
+if(LIVE) api('warm').catch(()=>{});  // 打開網頁就先叫醒後台，輸入名字時就不用等冷啟動
 </script>
 </body>
 </html>
