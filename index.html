@@ -88,7 +88,7 @@ const TERMS=role=>['本人已親自完成上述驗收，確認設備外觀、功
 
 /* 後端：Apps Script（google.script.run）；本機預覽用假資料 */
 const MOCK=null;
-const API='https://script.google.com/macros/s/AKfycbxzOgBi5SxuYRqD-w9K64QC9tipmCjRbTblJftNVyX-BYHaYHT-UWbjVLgxNIzGtxgKNQ/exec';  // Apps Script 網頁應用程式網址；本機預覽用假資料
+const API='https://script.google.com/macros/s/AKfycbwyl34b4IVsmXDiRWmO2WAguwy3EjCt-G8LPmqNYwyaVRe0SSiA5mf9J8mfFnCjv4xg3Q/exec';  // Apps Script 網頁應用程式網址；本機預覽用假資料
 const LIVE=true;
 async function api(fn,a){ if(!LIVE) return MOCK[fn](a);
   const ac=new AbortController(), t=setTimeout(()=>ac.abort(), fn==='submit'?60000:25000);  // 網路卡住時逾時，讓領隊可以再按一次
