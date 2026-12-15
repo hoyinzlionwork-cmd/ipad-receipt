@@ -23,6 +23,7 @@
   .err{color:#E8323F;font-weight:700;font-size:15px;margin-top:10px}
   .btn{display:block;width:100%;border:0;border-radius:14px;padding:16px;font-size:18px;font-weight:800;cursor:pointer;background:#1a1a1a;color:#fff}
   .btn:disabled{background:#efefef;color:#8a8a8a;border:1.5px solid #ddd;cursor:default}
+  .btn.busy:disabled{background:#1a1a1a;color:#fff;border:0;opacity:.6}
   .btn.ghost{background:#fff;color:#1a1a1a;border:1.5px solid #bbb;font-weight:700}
   .card{border:1.5px solid #ddd;border-radius:14px;padding:14px 16px;margin-top:10px;background:#fff;width:100%;text-align:left;font:inherit;color:inherit;display:flex;justify-content:space-between;align-items:center;gap:10px}
   button.card{cursor:pointer}
@@ -40,7 +41,7 @@
   .on .box{background:#1a1a1a;border-color:#1a1a1a;color:#fff}
   .chk b{display:block;font-size:17px}
   .chk span span{color:#555;font-size:14px}
-  .warn{border:1.5px solid #E8323F;color:#E8323F;border-radius:12px;padding:10px 14px;font-weight:700;font-size:15px;margin-top:16px}
+  .warn{border:1.5px solid #1a1a1a;color:#1a1a1a;border-radius:12px;padding:10px 14px;font-weight:700;font-size:15px;margin-top:16px}
   .doc{border:1px solid #ddd;border-radius:14px;padding:16px;font-size:16px}
   .doc h3{font-size:19px;text-align:center;margin-bottom:2px}
   .doc .c{text-align:center;color:#666;font-size:13px;margin-bottom:10px}
@@ -83,8 +84,9 @@ const MOCK=null;
 const API='https://script.google.com/macros/s/AKfycbxzOgBi5SxuYRqD-w9K64QC9tipmCjRbTblJftNVyX-BYHaYHT-UWbjVLgxNIzGtxgKNQ/exec';  // Apps Script 網頁應用程式網址；本機預覽用假資料
 const LIVE=true;
 async function api(fn,a){ if(!LIVE) return MOCK[fn](a);
-  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(fn==='search'?{action:'search',q:a}:{action:'submit',p:a})});
-  const j=await r.json(); if(!j.ok) throw new Error(j.error); return j.data }
+  const ac=new AbortController(), t=setTimeout(()=>ac.abort(), fn==='submit'?60000:25000);  // 網路卡住時逾時，讓領隊可以再按一次
+  try{ const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(fn==='search'?{action:'search',q:a}:{action:'submit',p:a}),signal:ac.signal});
+    const j=await r.json(); if(!j.ok) throw new Error(j.error); return j.data } finally{ clearTimeout(t) } }
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -120,7 +122,7 @@ function view(){
     <div class="lbl">您的 Email（副本會寄到這裡）</div>
     <input class="f" id="em" type="email" inputmode="email" value="${esc(st.email)}" placeholder="例：name@gmail.com" autocomplete="email" autocapitalize="off" spellcheck="false">
     <div style="margin-top:12px"><button class="link" id="back2">回到驗機</button></div></main>
-    <div class="bar"><div class="in"><div class="need ${st.err?'err':''}" id="need">${st.err?esc(st.err):need3()}</div><button class="btn" id="go" ${need3()||st.busy?'disabled':''}>${st.busy?'送出中…':'確認送出'}</button></div></div>`;
+    <div class="bar"><div class="in"><div class="need ${st.err?'err':''}" id="need">${st.busy?'送出中，約需 20 秒，請不要關掉或按返回':st.err?esc(st.err):need3()}</div><button class="btn ${st.busy?'busy':''}" id="go" ${need3()||st.busy?'disabled':''}>${st.busy?'送出中…':'確認送出'}</button></div></div>`;
 }
 function results(){
   if(st.err) return `<div class="err">${esc(st.err)}</div>`;
@@ -140,7 +142,7 @@ function render(){ $('#app').innerHTML=view(); bind() }
 /* 換步驟時記一筆歷史，手機的「返回」會回上一步而不是離開頁面 */
 const GH=()=>false;
 function go(n,push=true){ st.step=n; if(push){ if(GH()) google.script.history.push({step:n},{}); else history.pushState({step:n},'') } }
-function onBack(step){ if(st.done){ return } if(!step||step<1) step=1; if(step===1){ st=S0() } st.step=step; st.err=''; render(); scrollTo(0,0) }
+function onBack(step){ if(st.done){ return } if(st.busy){ history.pushState({step:st.step},''); return } if(!step||step<1) step=1; if(step===1){ st=S0() } st.step=step; st.err=''; render(); scrollTo(0,0) }
 if(GH()) google.script.history.setChangeHandler(e=>onBack(e.state&&e.state.step)); else addEventListener('popstate',e=>onBack(e.state&&e.state.step));
 function bind(){
   if(st.done) return;
@@ -157,9 +159,9 @@ function bind(){
     $('#back1').onclick=()=>history.back() }
   if(st.step===3){
     $('#ag').onclick=()=>{ st.agree=!st.agree; render() };
-    $('#clr').onclick=()=>{ st.sig=null; render() };
+    $('#clr').onclick=()=>{ if(st.busy) return; st.sig=null; render() };
     const em=$('#em'); em.oninput=()=>{ st.email=em.value.trim(); upd3() };
-    $('#back2').onclick=()=>history.back();
+    $('#back2').onclick=()=>{ if(!st.busy) history.back() };
     $('#go').onclick=send; pad($('#sig')) }
 }
 function upd3(){ const n=need3(); st.err=''; const e=$('#need'); e.className='need'; e.textContent=n; $('#go').disabled=!!n||st.busy }
