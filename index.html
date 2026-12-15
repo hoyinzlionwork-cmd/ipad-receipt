@@ -73,6 +73,30 @@
   .opts{display:flex;gap:10px}
   .opt{flex:1;border:1.5px solid #bbb;border-radius:12px;background:#fff;padding:14px 8px;font:inherit;font-size:18px;font-weight:700;color:#1a1a1a;cursor:pointer}
   .opt.on{background:#1a1a1a;border-color:#1a1a1a;color:#fff}
+  /* 平板（iPad 11 吋直式 820–834、橫式 1180–1194）：欄寬加大、字放大、簽名區加高 */
+  @media (min-width:700px){
+    body{font-size:19px}
+    header{padding:18px 28px} header img{height:24px} header span{font-size:16px}
+    main{max-width:720px;padding:32px 28px calc(200px + env(safe-area-inset-bottom))}
+    h1{font-size:32px;margin-bottom:6px} .sub{font-size:18px;margin-bottom:20px}
+    .steps{margin-bottom:24px} .steps i{height:5px}
+    input.f{font-size:24px;padding:18px 18px;border-radius:14px}
+    .lbl{font-size:18px;margin:26px 0 10px} .hint{font-size:16px}
+    .btn{font-size:21px;padding:20px;border-radius:16px}
+    .card{padding:18px 22px;margin-top:12px} .card .nm{font-size:25px} .card .meta{font-size:17px} .card .go{font-size:19px}
+    .who{padding:16px 22px} .who b{font-size:24px} .who div{font-size:18px}
+    .opt{font-size:21px;padding:18px 10px}
+    .chk{padding:16px 6px;gap:16px} .chk b{font-size:20px} .chk span span{font-size:16px}
+    .box{width:34px;height:34px;font-size:22px}
+    .cam{min-height:180px;font-size:22px} .shot{max-height:420px} .thumb{max-width:320px}
+    .warn{font-size:17px;padding:14px 18px}
+    .doc{padding:24px;font-size:18px} .doc h3{font-size:23px} .doc .c{font-size:15px}
+    .kv{grid-template-columns:110px 1fr;font-size:17px;gap:8px 14px} .receipt .kv{grid-template-columns:110px 1fr;font-size:18px}
+    .sigwrap{height:260px} .sigwrap .ph{font-size:22px} .sigwrap .base{bottom:64px}
+    .link{font-size:17px}
+    .bar{padding:16px 28px calc(16px + env(safe-area-inset-bottom))} .bar .in{max-width:720px} .bar .need{font-size:17px}
+    .ok .mark{width:92px;height:92px;font-size:54px} .ok h1{font-size:36px} .big{font-size:24px}
+  }
 </style>
 </head>
 <body>
