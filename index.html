@@ -77,6 +77,10 @@
 <div id="app"></div>
 <script>
 const CHECKS=[['外觀','機身、螢幕沒有刮傷、裂痕、凹陷或破損'],['開機與螢幕','可以正常開機，螢幕沒有壞點、亮點或色偏'],['觸控與按鍵','觸控、音量鍵、頂端按鈕（Touch ID）正常'],['序號一致','「設定 → 一般 → 關於本機」的序號和盒上貼紙一樣'],['配件齊全','USB-C 充電線、20W USB-C 電源轉接器']];
+/* 非 iPad（例如 Samsung）用通用說明 */
+const CHECKS_OTHER=[['外觀','機身、螢幕沒有刮傷、裂痕、凹陷或破損'],['開機與螢幕','可以正常開機，螢幕沒有壞點、亮點或色偏'],['觸控與按鍵','觸控、音量鍵、電源鍵正常'],['序號一致','「設定 → 關於平板」的序號和盒上貼紙一樣'],['配件齊全','盒內附的充電線與配件都在']];
+const isPad=m=>/ipad/i.test(m||'');
+const checksFor=m=>isPad(m)?CHECKS:CHECKS_OTHER;
 const TERMS=role=>['本人已親自完成上述驗收，確認設備外觀、功能、序號及配件無誤。','<b>所有權：</b>自本人簽署本同意書起，本設備之所有權即歸本人所有，非雄獅旅行社股份有限公司（下稱本公司）財產，不列入本公司固定資產。','<b>保固維修：</b>本設備保固期為一年。驗收後如有故障或損壞，由本人自行依原廠（Apple）或廠商之保固維修管道處理，保固期外或保固範圍外之費用自付；本公司不代收故障設備、不代為送修，亦不受理退回。','設備之帳號、密碼及個人資料，由本人自行設定與管理。',...(role==='約聘'?[]:['專任領隊（含準專任）之平板設備補助以一次為限，不得重複申領。']),'其餘未盡事項，依本公司《導領人員設備申購管理辦法》辦理。'];
 
 /* 後端：Apps Script（google.script.run）；本機預覽用假資料 */
@@ -97,14 +101,14 @@ const who=()=>`<div class="who"><b>${esc(st.p.name)}</b>　${esc(st.p.line)}<div
 
 function view(){
   if(st.done) return done();
-  if(st.step===1) return `<main>${steps(1)}<h1>請輸入您的全名</h1><div class="sub">找到後會帶出您訂的機型。</div>
+  if(st.step===1) return `<main>${steps(1)}<h1>請輸入您的姓名</h1><div class="sub">打全名最準；只打名字的一部分也可以，例如「浩然」。</div>
     <form id="sf"><input class="f" id="q" value="${esc(st.q)}" placeholder="例：王小明" autocomplete="off" enterkeyhint="search">
     <div style="margin-top:12px"><button class="btn" id="sb" ${st.busy?'disabled':''}>${st.busy?'搜尋中…':'搜尋'}</button></div></form>
     <div id="res">${results()}</div></main>`;
   if(st.step===2) return `<main>${steps(2)}${who()}<div class="lbl" style="margin-top:0">今天跟誰一起驗收？</div>
     <div class="opts">${['廠商','導領部'].map(w=>`<button class="opt ${st.with===w?'on':''}" data-w="${w}">${w}人員</button>`).join('')}</div>
     <h1 style="margin-top:22px">驗機</h1><div class="sub">打開盒子，每一項確認正常就點一下。</div>
-    ${CHECKS.map(([a,b],i)=>`<button class="chk ${st.checks[i]?'on':''}" data-i="${i}"><span class="box">${st.checks[i]?'✓':''}</span><span><b>${a}</b><span>${b}</span></span></button>`).join('')}
+    ${checksFor(st.p.model).map(([a,b],i)=>`<button class="chk ${st.checks[i]?'on':''}" data-i="${i}"><span class="box">${st.checks[i]?'✓':''}</span><span><b>${a}</b><span>${b}</span></span></button>`).join('')}
     <div class="lbl">設備序號（盒上貼紙）</div>
     <input class="f" id="sn" value="${esc(st.serial)}" placeholder="例：K7XQ2M9R4P" inputmode="email" autocapitalize="characters" autocorrect="off" autocomplete="off" spellcheck="false" style="letter-spacing:1px">
     <div class="hint">英文和數字，打不出來請把鍵盤切成英文。</div>${st.err?`<div class="err">${esc(st.err)}</div>`:''}
@@ -112,7 +116,7 @@ function view(){
     <div style="margin-top:12px"><button class="link" id="back1">不是我，重新找名字</button></div></main>
     <div class="bar"><div class="in"><div class="need ${st.err?'err':''}" id="need">${st.err?'序號要改：'+esc(st.err):need2()}</div><button class="btn" id="nx" ${need2()?'disabled':''}>下一步：同意書與簽名</button></div></div>`;
   return `<main>${steps(3)}${who()}
-    <div class="doc"><h3>設備驗收同意書</h3><div class="c">導領人員 iPad mini 團購</div>
+    <div class="doc"><h3>設備驗收同意書</h3><div class="c">導領人員 ${isPad(st.p.model)?'iPad mini':'平板'} 團購</div>
       <div class="kv"><div class="k">機型</div><div>${esc(st.p.model)}</div><div class="k">設備序號</div><div><b>${esc(st.serial)}</b></div><div class="k">保固</div><div>一年</div><div class="k">驗收對象</div><div>${esc(st.with)}人員</div><div class="k">驗收結果</div><div>五項皆正常</div></div>
       <ol>${TERMS(st.p.role).map(t=>`<li>${t}</li>`).join('')}</ol>
       <p>本人確認：本平板為本人個人財產，非公司資產；簽署本同意書後，保管、使用、遺失、失竊、損壞及維修均由本人自行負責。</p></div>
@@ -127,8 +131,9 @@ function view(){
 function results(){
   if(st.err) return `<div class="err">${esc(st.err)}</div>`;
   if(!st.res) return '';
-  if(!st.res.length) return `<div class="card"><div><b>找不到「${esc(st.q)}」</b><div class="meta">請確認是全名、沒有錯字。還是找不到，請找現場工作人員。</div></div></div>`;
-  return (st.res.length>1?'<div class="sub" style="margin-top:14px">有同名的人，請看線別選您自己。</div>':'')+st.res.map((p,i)=>p.signed
+  if(!Array.isArray(st.res)) return `<div class="card"><div><b>符合的有 ${st.res.more} 位</b><div class="meta">請多打幾個字，打全名最快。</div></div></div>`;
+  if(!st.res.length) return `<div class="card"><div><b>找不到「${esc(st.q)}」</b><div class="meta">請確認沒有錯字，或改打全名。還是找不到，請找現場工作人員。</div></div></div>`;
+  return (st.res.length>1?`<div class="sub" style="margin-top:14px">${new Set(st.res.map(p=>p.name)).size>1?'找到 '+st.res.length+' 位，請選您自己。':'有同名的人，請看線別選您自己。'}</div>`:'')+st.res.map((p,i)=>p.signed
     ?`<div class="card done"><div><div class="nm">${esc(p.name)}</div><div class="meta">${esc(p.line)}・${esc(p.model)}</div><div class="meta"><b>已經簽收過了</b>（${esc(p.signed.at)}，${esc(p.signed.id)}）。有問題請找工作人員。</div></div></div>`
     :`<button class="card" data-p="${i}"><div><div class="nm">${esc(p.name)}</div><div class="meta">${esc(p.line)}</div><div class="meta"><b>${esc(p.model)}</b></div></div><span class="go">是我 →</span></button>`).join('') }
 const need2=()=>!st.with?'請選擇跟誰一起驗收':!st.checks.every(Boolean)?'五項都要確認':!st.serial?'請輸入序號':!/^[A-Z0-9]{10,12}$/.test(st.serial)?'序號是 10–12 碼英文數字':'';
@@ -147,7 +152,7 @@ if(GH()) google.script.history.setChangeHandler(e=>onBack(e.state&&e.state.step)
 function bind(){
   if(st.done) return;
   if(st.step===1){ const f=$('#sf'), q=$('#q');
-    f.onsubmit=async e=>{ e.preventDefault(); st.q=q.value.trim(); st.err=''; if(st.q.replace(/\s/g,'').length<2){ st.err='請輸入全名'; st.res=null; render(); return }
+    f.onsubmit=async e=>{ e.preventDefault(); st.q=q.value.trim(); st.err=''; if(st.q.replace(/\s/g,'').length<2){ st.err='請至少打兩個字'; st.res=null; render(); return }
       st.busy=true; render(); try{ st.res=await api('search',st.q) }catch(x){ st.err='連線有問題，請再按一次搜尋'; st.res=null } st.busy=false; render() };
     document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{ st.p=st.res[+b.dataset.p]; st.err=''; go(2); render(); scrollTo(0,0) });
     if(!st.res) q.focus() }
