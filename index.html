@@ -101,7 +101,7 @@ const who=()=>`<div class="who"><b>${esc(st.p.name)}</b>　${esc(st.p.line)}<div
 
 function view(){
   if(st.done) return done();
-  if(st.step===1) return `<main>${steps(1)}<h1>請輸入您的姓名</h1><div class="sub">打全名最準；只打名字的一部分也可以，例如「浩然」。</div>
+  if(st.step===1) return `<main>${steps(1)}<h1>請輸入您的姓名</h1><div class="sub">打全名最準；只打一兩個字也可以，例如「浩然」。</div>
     <form id="sf"><input class="f" id="q" value="${esc(st.q)}" placeholder="例：王小明" autocomplete="off" enterkeyhint="search">
     <div style="margin-top:12px"><button class="btn" id="sb" ${st.busy?'disabled':''}>${st.busy?'搜尋中…':'搜尋'}</button></div></form>
     <div id="res">${results()}</div></main>`;
@@ -152,7 +152,7 @@ if(GH()) google.script.history.setChangeHandler(e=>onBack(e.state&&e.state.step)
 function bind(){
   if(st.done) return;
   if(st.step===1){ const f=$('#sf'), q=$('#q');
-    f.onsubmit=async e=>{ e.preventDefault(); st.q=q.value.trim(); st.err=''; if(st.q.replace(/\s/g,'').length<2){ st.err='請至少打兩個字'; st.res=null; render(); return }
+    f.onsubmit=async e=>{ e.preventDefault(); st.q=q.value.trim(); st.err=''; if(!st.q.replace(/\s/g,'').length){ st.err='請輸入姓名'; st.res=null; render(); return }
       st.busy=true; render(); try{ st.res=await api('search',st.q) }catch(x){ st.err='連線有問題，請再按一次搜尋'; st.res=null } st.busy=false; render() };
     document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{ st.p=st.res[+b.dataset.p]; st.err=''; go(2); render(); scrollTo(0,0) });
     if(!st.res) q.focus() }
