@@ -71,6 +71,9 @@
   .receipt .kv{grid-template-columns:84px 1fr;font-size:16px}
   .big{font-size:20px;font-weight:800;letter-spacing:.5px}
   .lnk{display:block;margin:8px auto 0;background:none;border:0;color:#1a1a1a;text-decoration:underline;font:inherit;font-size:16px;padding:10px 12px;cursor:pointer}
+  .doms{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .dom{border:1.5px solid #bbb;background:#fff;color:#1a1a1a;border-radius:999px;padding:9px 14px;font:inherit;font-size:16px;cursor:pointer;touch-action:manipulation}
+  .dom:active{background:#f2f2f2}
   .fix{margin-top:14px;border-top:1px solid #e6e6e6;padding-top:14px}
   .fix .btn{margin-top:12px}
   .opts{display:flex;gap:10px}
@@ -84,6 +87,7 @@
     h1{font-size:32px;margin-bottom:6px} .sub{font-size:18px;margin-bottom:20px}
     .steps{margin-bottom:24px} .steps i{height:5px}
     input.f{font-size:24px;padding:18px 18px;border-radius:14px}
+    .dom{font-size:18px;padding:11px 18px}
     .lbl{font-size:18px;margin:26px 0 10px} .hint{font-size:16px}
     .btn{font-size:21px;padding:20px;border-radius:16px}
     .card{padding:18px 22px;margin-top:12px} .card .nm{font-size:25px} .card .meta{font-size:17px} .card .go{font-size:19px}
@@ -158,7 +162,7 @@ function view(){
     <div class="row" style="margin-top:18px"><div class="lbl" style="margin:0">請用手指簽名</div><button class="link" id="clr">清除重簽</button></div>
     <div class="sigwrap"><canvas id="sig"></canvas><div class="base"></div>${st.sig?'':'<div class="ph">在這裡簽名</div>'}</div>
     <div class="lbl">您的 Email（副本會寄到這裡）</div>
-    <input class="f" id="em" type="email" inputmode="email" value="${esc(st.email)}" placeholder="例：name@gmail.com" autocomplete="email" autocapitalize="off" spellcheck="false">
+    <input class="f" id="em" type="email" inputmode="email" value="${esc(st.email)}" placeholder="例：name@gmail.com" autocomplete="email" autocapitalize="off" spellcheck="false">${domChips('em')}
     <div style="margin-top:12px"><button class="link" id="back2">回到驗機</button></div></main>
     <div class="bar"><div class="in"><div class="need ${st.err?'err':''}" id="need">${st.busy?'送出中，請不要關掉或按返回':st.err?esc(st.err):need3()}</div><button class="btn ${st.busy?'busy':''}" id="go" ${need3()||st.busy?'disabled':''}>${st.busy?'送出中…':'確認送出'}</button></div></div>`;
 }
@@ -171,6 +175,13 @@ function results(){
     ?`<div class="card done"><div><div class="nm">${esc(p.name)}</div><div class="meta">${esc(p.line)}・${esc(p.model)}</div><div class="meta"><b>已經簽收過了</b>（${esc(p.signed.at)}，${esc(p.signed.id)}）。有問題請找工作人員。</div></div></div>`
     :`<button class="card" data-p="${i}"><div><div class="nm">${esc(p.name)}</div><div class="meta">${esc(p.line)}</div><div class="meta"><b>${esc(p.model)}</b></div></div><span class="go">是我 →</span></button>`).join('') }
 const need2=()=>!st.with?'請選擇跟誰一起驗收':!st.checks.every(Boolean)?'五項都要確認':!st.photo?'請拍序號貼紙':'';
+/* Email 常用網域：點一下就帶入 @ 後面 */
+const DOMS=['@gmail.com','@hotmail.com','@yahoo.com.tw','@icloud.com'];
+const domChips=f=>`<div class="doms">${DOMS.map(d=>`<button type="button" class="dom" data-dom="${d}" data-for="${f}">${d}</button>`).join('')}</div>`;
+const withDom=(v,d)=>{ v=String(v||'').trim(); const i=v.indexOf('@'); return (i<0?v:v.slice(0,i))+d };
+function bindDoms(set){ document.querySelectorAll('.dom').forEach(b=>{
+  b.onpointerdown=b.onmousedown=e=>e.preventDefault(); // 不讓輸入框失焦、鍵盤收起
+  b.onclick=()=>{ if(st.busy) return; const e=$('#'+b.dataset.for); if(!e) return; if(e.value.trim()){ e.value=withDom(e.value,b.dataset.dom); set(e.value.trim()) } e.focus() } }) }
 const okMail=e=>/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(e);
 const need3=()=>!st.agree?'請勾選同意':!st.sig?'請簽名':!st.email?'請輸入 Email':!okMail(st.email)?'Email 格式不對':'';
 const mailLine=d=>`${d.sending&&!d.mailed?`副本寄送中… <b>${esc(d.email)}</b>`:d.mailed?`${d.fixed?'已改寄到':'副本已寄到'} <b>${esc(d.email)}</b>`:`副本稍後會寄到 <b>${esc(d.email)}</b>`}<br>沒收到請看垃圾郵件匣，或先截圖這個畫面。`;
@@ -181,7 +192,7 @@ async function mailLater(d){ d.sending=true;
 function done(){ const d=st.done; return `<main><div class="ok"><div class="mark">✓</div><h1>驗收完成</h1><div class="sub">請把這個畫面給現場工作人員看。</div></div>
   <div class="receipt"><div class="kv"><div class="k">單號</div><div class="big">${esc(d.id)}</div><div class="k">姓名</div><div><b>${esc(d.name)}</b>（${esc(d.line)}）</div><div class="k">機型</div><div>${esc(d.model)}</div>${st.photo?`<div class="k">序號照片</div><div><img class="thumb" src="${st.photo}" alt="序號貼紙照片"></div>`:''}<div class="k">保固</div><div>一年</div><div class="k">驗收對象</div><div>${esc(d.with)}人員</div><div class="k">簽收時間</div><div>${esc(d.at)}</div></div></div>
   <div class="sub" id="mailst" style="margin-top:14px;text-align:center">${mailLine(d)}</div>
-  ${d.token?(st.fix?`<div class="fix"><div class="lbl">正確的 Email</div><input class="f" id="em2" type="email" inputmode="email" value="${esc(st.fixEmail)}" placeholder="例：name@gmail.com" autocomplete="email" autocapitalize="off" spellcheck="false">${st.err?`<div class="err">${esc(st.err)}</div>`:''}<button class="btn" id="rs" ${st.busy?'disabled':''}>${st.busy?'寄送中…':'改寄到這個 Email'}</button><button class="lnk" id="rsx">取消</button></div>`:`<button class="lnk" id="fix">Email 打錯了？按這裡改</button>`):''}</main>` }
+  ${d.token?(st.fix?`<div class="fix"><div class="lbl">正確的 Email</div><input class="f" id="em2" type="email" inputmode="email" value="${esc(st.fixEmail)}" placeholder="例：name@gmail.com" autocomplete="email" autocapitalize="off" spellcheck="false">${domChips('em2')}${st.err?`<div class="err">${esc(st.err)}</div>`:''}<button class="btn" id="rs" ${st.busy?'disabled':''}>${st.busy?'寄送中…':'改寄到這個 Email'}</button><button class="lnk" id="rsx">取消</button></div>`:`<button class="lnk" id="fix">Email 打錯了？按這裡改</button>`):''}</main>` }
 
 function render(){ $('#app').innerHTML=view(); bind() }
 /* 換步驟時記一筆歷史，手機的「返回」會回上一步而不是離開頁面 */
@@ -208,7 +219,7 @@ function bind(){
   if(st.step===3){
     $('#ag').onclick=()=>{ st.agree=!st.agree; render() };
     $('#clr').onclick=()=>{ if(st.busy) return; st.sig=null; render() };
-    const em=$('#em'); em.oninput=()=>{ st.email=em.value.trim(); upd3() };
+    const em=$('#em'); em.oninput=()=>{ st.email=em.value.trim(); upd3() }; bindDoms(v=>{ st.email=v; upd3() });
     $('#back2').onclick=()=>{ if(!st.busy) history.back() };
     $('#go').onclick=send; pad($('#sig')) }
 }
@@ -216,7 +227,7 @@ function bind(){
 function bindDone(){ const d=st.done;
   if($('#fix')) $('#fix').onclick=()=>{ st.fix=true; st.err=''; st.fixEmail=d.email; render(); const e=$('#em2'); e.focus(); e.select() };
   if($('#rsx')) $('#rsx').onclick=()=>{ if(st.busy) return; st.fix=false; st.err=''; render() };
-  if($('#em2')) $('#em2').oninput=e=>{ st.fixEmail=e.target.value.trim() };
+  if($('#em2')){ $('#em2').oninput=e=>{ st.fixEmail=e.target.value.trim() }; bindDoms(v=>{ st.fixEmail=v }) }
   if($('#rs')) $('#rs').onclick=async()=>{ if(st.busy) return; const em=String(st.fixEmail||'').trim();
     if(!okMail(em)){ st.err='Email 格式不對'; render(); return }
     st.busy=true; st.err=''; render();
