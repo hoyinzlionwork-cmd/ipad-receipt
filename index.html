@@ -70,6 +70,9 @@
   .receipt{border:1.5px solid #1a1a1a;border-radius:14px;padding:14px 16px;margin-top:14px}
   .receipt .kv{grid-template-columns:84px 1fr;font-size:16px}
   .big{font-size:20px;font-weight:800;letter-spacing:.5px}
+  .lnk{display:block;margin:8px auto 0;background:none;border:0;color:#1a1a1a;text-decoration:underline;font:inherit;font-size:16px;padding:10px 12px;cursor:pointer}
+  .fix{margin-top:14px;border-top:1px solid #e6e6e6;padding-top:14px}
+  .fix .btn{margin-top:12px}
   .opts{display:flex;gap:10px}
   .opt{flex:1;border:1.5px solid #bbb;border-radius:12px;background:#fff;padding:14px 8px;font:inherit;font-size:18px;font-weight:700;color:#1a1a1a;cursor:pointer}
   .opt.on{background:#1a1a1a;border-color:#1a1a1a;color:#fff}
@@ -115,8 +118,8 @@ const MOCK=null;
 const API='https://script.google.com/macros/s/AKfycbwyl34b4IVsmXDiRWmO2WAguwy3EjCt-G8LPmqNYwyaVRe0SSiA5mf9J8mfFnCjv4xg3Q/exec';  // Apps Script 網頁應用程式網址；本機預覽用假資料
 const LIVE=true;
 async function api(fn,a,ms){ if(!LIVE) return MOCK[fn](a);
-  const ac=new AbortController(), t=setTimeout(()=>ac.abort(), ms||(fn==='submit'?60000:10000));  // 網路卡住時逾時，讓領隊可以再按一次
-  try{ const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(fn==='submit'?{action:'submit',p:a}:{action:fn,q:a}),signal:ac.signal});
+  const ac=new AbortController(), t=setTimeout(()=>ac.abort(), ms||(fn==='submit'||fn==='resend'?60000:10000));  // 網路卡住時逾時，讓領隊可以再按一次
+  try{ const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(fn==='submit'||fn==='resend'?{action:fn,p:a}:{action:fn,q:a}),signal:ac.signal});
     const j=await r.json(); if(!j.ok){ const e=new Error(j.error); e.server=true; throw e } return j.data } finally{ clearTimeout(t) } }
 /* 查名單類（warm／search）網路卡住或斷線就自動再試一次；後台回的錯誤訊息不重試 */
 async function apiRetry(fn,a,ms){ try{ return await api(fn,a,ms) }catch(e){ if(e&&e.server) throw e; return api(fn,a,ms) } }
@@ -172,7 +175,8 @@ const okMail=e=>/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(e);
 const need3=()=>!st.agree?'請勾選同意':!st.sig?'請簽名':!st.email?'請輸入 Email':!okMail(st.email)?'Email 格式不對':'';
 function done(){ const d=st.done; return `<main><div class="ok"><div class="mark">✓</div><h1>驗收完成</h1><div class="sub">請把這個畫面給現場工作人員看。</div></div>
   <div class="receipt"><div class="kv"><div class="k">單號</div><div class="big">${esc(d.id)}</div><div class="k">姓名</div><div><b>${esc(d.name)}</b>（${esc(d.line)}）</div><div class="k">機型</div><div>${esc(d.model)}</div>${st.photo?`<div class="k">序號照片</div><div><img class="thumb" src="${st.photo}" alt="序號貼紙照片"></div>`:''}<div class="k">保固</div><div>一年</div><div class="k">驗收對象</div><div>${esc(d.with)}人員</div><div class="k">簽收時間</div><div>${esc(d.at)}</div></div></div>
-  <div class="sub" style="margin-top:14px;text-align:center">${d.mailed?`副本已寄到 <b>${esc(d.email)}</b>`:`副本稍後會寄到 <b>${esc(d.email)}</b>`}<br>沒收到請看垃圾郵件匣，或先截圖這個畫面。</div></main>` }
+  <div class="sub" style="margin-top:14px;text-align:center">${d.mailed?`${d.fixed?'已改寄到':'副本已寄到'} <b>${esc(d.email)}</b>`:`副本稍後會寄到 <b>${esc(d.email)}</b>`}<br>沒收到請看垃圾郵件匣，或先截圖這個畫面。</div>
+  ${d.token?(st.fix?`<div class="fix"><div class="lbl">正確的 Email</div><input class="f" id="em2" type="email" inputmode="email" value="${esc(st.fixEmail)}" placeholder="例：name@gmail.com" autocomplete="email" autocapitalize="off" spellcheck="false">${st.err?`<div class="err">${esc(st.err)}</div>`:''}<button class="btn" id="rs" ${st.busy?'disabled':''}>${st.busy?'寄送中…':'改寄到這個 Email'}</button><button class="lnk" id="rsx">取消</button></div>`:`<button class="lnk" id="fix">Email 打錯了？按這裡改</button>`):''}</main>` }
 
 function render(){ $('#app').innerHTML=view(); bind() }
 /* 換步驟時記一筆歷史，手機的「返回」會回上一步而不是離開頁面 */
@@ -181,7 +185,7 @@ function go(n,push=true){ st.step=n; if(push){ if(GH()) google.script.history.pu
 function onBack(step){ if(st.done){ return } if(st.busy){ history.pushState({step:st.step},''); return } if(!step||step<1) step=1; if(step===1){ st=S0() } st.step=step; st.err=''; render(); scrollTo(0,0) }
 if(GH()) google.script.history.setChangeHandler(e=>onBack(e.state&&e.state.step)); else addEventListener('popstate',e=>onBack(e.state&&e.state.step));
 function bind(){
-  if(st.done) return;
+  if(st.done){ bindDone(); return }
   if(st.step===1){ const f=$('#sf'), q=$('#q');
     f.onsubmit=async e=>{ e.preventDefault(); st.q=q.value.trim(); st.err=''; if(!st.q.replace(/\s/g,'').length){ st.err='請輸入姓名'; st.res=null; render(); return }
       st.busy=true; render(); try{ st.res=await find(st.q) }catch(x){ st.err='連線有問題，請再按一次搜尋'; st.res=null } st.busy=false; render() };
@@ -203,6 +207,17 @@ function bind(){
     $('#back2').onclick=()=>{ if(!st.busy) history.back() };
     $('#go').onclick=send; pad($('#sig')) }
 }
+/* 完成頁改 Email：改完馬上重寄（同一張單最多改 3 次，後台會擋） */
+function bindDone(){ const d=st.done;
+  if($('#fix')) $('#fix').onclick=()=>{ st.fix=true; st.err=''; st.fixEmail=d.email; render(); const e=$('#em2'); e.focus(); e.select() };
+  if($('#rsx')) $('#rsx').onclick=()=>{ if(st.busy) return; st.fix=false; st.err=''; render() };
+  if($('#em2')) $('#em2').oninput=e=>{ st.fixEmail=e.target.value.trim() };
+  if($('#rs')) $('#rs').onclick=async()=>{ if(st.busy) return; const em=String(st.fixEmail||'').trim();
+    if(!okMail(em)){ st.err='Email 格式不對'; render(); return }
+    st.busy=true; st.err=''; render();
+    try{ const r=await api('resend',{id:d.id,token:d.token,email:em}); d.email=r.email; d.mailed=r.mailed; d.fixed=true; st.fix=false }
+    catch(x){ const m=String(x&&x.message||x||'').replace(/^(\w*Error|Exception):\s*/,''); st.err=/[\u4e00-\u9fff]/.test(m)?m:'網路不穩，請再按一次' }
+    st.busy=false; render() } }
 function upd3(){ const n=need3(); st.err=''; const e=$('#need'); e.className='need'; e.textContent=n; $('#go').disabled=!!n||st.busy }
 async function send(){ if(need3()||st.busy) return; st.busy=true; st.err=''; render();
   try{ st.done=await api('submit',{key:st.p.key,photo:st.photo,checks:st.checks.map(Boolean),with:st.with,agree:st.agree,sig:st.sig,email:st.email}) }
