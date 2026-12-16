@@ -77,8 +77,12 @@
   .fix{margin-top:14px;border-top:1px solid #e6e6e6;padding-top:14px}
   .fix .btn{margin-top:12px}
   .opts{display:flex;gap:10px}
-  .opt{flex:1;border:1.5px solid #bbb;border-radius:12px;background:#fff;padding:14px 8px;font:inherit;font-size:18px;font-weight:700;color:#1a1a1a;cursor:pointer}
-  .opt.on{background:#1a1a1a;border-color:#1a1a1a;color:#fff}
+  .opt{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;border:2px solid #1a1a1a;border-radius:12px;background:#fff;padding:18px 8px;font:inherit;font-size:19px;font-weight:700;color:#1a1a1a;cursor:pointer;touch-action:manipulation}
+  .opt .rad{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid #1a1a1a;display:inline-flex;align-items:center;justify-content:center;font-size:15px;line-height:1}
+  .opt.on{background:#1a1a1a;color:#fff}
+  .opt.on .rad{background:#fff;color:#1a1a1a;border-color:#fff}
+  .opts.miss .opt{border-color:#E8323F}
+  .btn.off{background:#efefef;color:#8a8a8a;border:1.5px solid #ddd}
   /* 平板（iPad 11 吋直式 820–834、橫式 1180–1194）：欄寬加大、字放大、簽名區加高 */
   @media (min-width:700px){
     body{font-size:19px}
@@ -92,7 +96,7 @@
     .btn{font-size:21px;padding:20px;border-radius:16px}
     .card{padding:18px 22px;margin-top:12px} .card .nm{font-size:25px} .card .meta{font-size:17px} .card .go{font-size:19px}
     .who{padding:16px 22px} .who b{font-size:24px} .who div{font-size:18px}
-    .opt{font-size:21px;padding:18px 10px}
+    .opt{font-size:22px;padding:22px 10px} .opt .rad{width:28px;height:28px;font-size:17px}
     .chk{padding:16px 6px;gap:16px} .chk b{font-size:20px} .chk span span{font-size:16px}
     .box{width:34px;height:34px;font-size:22px}
     .cam{min-height:180px;font-size:22px} .shot{max-height:420px} .thumb{max-width:320px}
@@ -130,7 +134,7 @@ async function apiRetry(fn,a,ms){ try{ return await api(fn,a,ms) }catch(e){ if(e
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let S0=()=>({step:1,q:'',res:null,err:'',p:null,with:'',checks:[0,0,0,0,0],photo:null,agree:false,sig:null,email:'',busy:false,done:null});
+let S0=()=>({step:1,q:'',res:null,err:'',p:null,with:'',checks:[0,0,0,0,0],photo:null,agree:false,sig:null,email:'',busy:false,done:null,miss:''});
 let st=S0();
 const steps=n=>`<div class="steps">${[1,2,3].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</div>`;
 const who=()=>`<div class="who"><b>${esc(st.p.name)}</b>　${esc(st.p.line)}<div>${esc(st.p.model)}</div></div>`;
@@ -141,9 +145,10 @@ function view(){
     <form id="sf"><input class="f" id="q" value="${esc(st.q)}" placeholder="例：王小明" autocomplete="off" enterkeyhint="search">
     <div style="margin-top:12px"><button class="btn" id="sb" ${st.busy?'disabled':''}>${st.busy?'搜尋中…':'搜尋'}</button></div></form>
     <div id="res">${results()}</div></main>`;
-  if(st.step===2) return `<main>${steps(2)}${who()}<div class="lbl" style="margin-top:0">今天跟誰一起驗收？</div>
-    <div class="opts">${['廠商','導領部'].map(w=>`<button class="opt ${st.with===w?'on':''}" data-w="${w}">${w}人員</button>`).join('')}</div>
-    <h1 style="margin-top:22px">驗機</h1><div class="sub">打開盒子，每一項確認正常就點一下。</div>
+  if(st.step===2) return `<main>${steps(2)}${who()}<h1 id="wsec">跟誰一起驗收？</h1><div class="sub">必選，請點今天陪您驗機的人員。</div>
+    <div class="opts ${st.miss==='with'?'miss':''}">${['廠商','導領部'].map(w=>`<button class="opt ${st.with===w?'on':''}" data-w="${w}"><span class="rad">${st.with===w?'✓':''}</span>${w}人員</button>`).join('')}</div>
+    ${st.miss==='with'?'<div class="err">請先選擇跟誰一起驗收</div>':''}
+    <h1 style="margin-top:30px">驗機</h1><div class="sub">打開盒子，每一項確認正常就點一下。</div>
     ${checksFor(st.p.model).map(([a,b],i)=>`<button class="chk ${st.checks[i]?'on':''}" data-i="${i}"><span class="box">${st.checks[i]?'✓':''}</span><span><b>${a}</b><span>${b}</span></span></button>`).join('')}
     <div class="lbl">拍盒上的序號貼紙</div>
     <input type="file" id="cam" accept="image/*" capture="environment" hidden>
@@ -152,7 +157,7 @@ function view(){
     <div class="hint">對準盒子背面寫「Serial No.」的貼紙，字要拍得清楚。</div>${st.err?`<div class="err">${esc(st.err)}</div>`:''}
     <div class="warn">有任何一項不正常，請不要往下填，直接告訴現場工作人員。</div>
     <div style="margin-top:12px"><button class="link" id="back1">不是我，重新找名字</button></div></main>
-    <div class="bar"><div class="in"><div class="need ${st.err?'err':''}" id="need">${st.err?esc(st.err):need2()}</div><button class="btn" id="nx" ${need2()?'disabled':''}>下一步：同意書與簽名</button></div></div>`;
+    <div class="bar"><div class="in"><div class="need ${st.err?'err':''}" id="need">${st.err?esc(st.err):need2()}</div><button class="btn ${need2()?'off':''}" id="nx">下一步：同意書與簽名</button></div></div>`;
   return `<main>${steps(3)}${who()}
     <div class="doc"><h3>設備驗收同意書</h3><div class="c">導領人員 ${isPad(st.p.model)?'iPad mini':'平板'} 團購</div>
       <div class="kv"><div class="k">機型</div><div>${esc(st.p.model)}</div><div class="k">序號照片</div><div><img class="thumb" src="${st.photo}" alt="序號貼紙照片"></div><div class="k">保固</div><div>一年</div><div class="k">驗收對象</div><div>${esc(st.with)}人員</div><div class="k">驗收結果</div><div>五項皆正常</div></div>
@@ -214,13 +219,16 @@ function bind(){
     document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{ st.p=st.res[+b.dataset.p]; st.err=''; go(2); render(); scrollTo(0,0) });
     if(!st.res) q.focus() }
   if(st.step===2){
-    document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{ st.with=b.dataset.w; render() });
+    document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{ st.with=b.dataset.w; st.miss=''; render() });
     document.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.i; st.checks[i]=st.checks[i]?0:1; render() });
     const cam=$('#cam'), open=()=>{ cam.value=''; cam.click() };
     if($('#shoot')) $('#shoot').onclick=open; if($('#retake')) $('#retake').onclick=open;
     cam.onchange=async()=>{ const f=cam.files&&cam.files[0]; if(!f) return; st.shooting=true; st.err=''; render();
       try{ st.photo=await shrink(f) }catch(x){ st.err='照片讀不到，請再拍一次' } st.shooting=false; render() };
-    $('#nx').onclick=()=>{ st.err=''; go(3); render(); scrollTo(0,0) };
+    $('#nx').onclick=()=>{ // 還沒完成就帶到缺的那一項
+      if(need2()){ st.miss=st.with?'':'with'; render(); const t=!st.with?$('#wsec'):!st.checks.every(Boolean)?document.querySelector('.chk:not(.on)'):$('#shoot');
+        if(t) t.scrollIntoView({behavior:'smooth',block:'center'}); return }
+      st.err=''; go(3); render(); scrollTo(0,0) };
     $('#back1').onclick=()=>history.back() }
   if(st.step===3){
     $('#ag').onclick=()=>{ st.agree=!st.agree; render() };
