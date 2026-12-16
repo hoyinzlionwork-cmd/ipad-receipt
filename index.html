@@ -55,6 +55,9 @@
   .kv .k{color:#666}
   .agree{margin-top:14px;border:1.5px solid #ddd;border-radius:12px;padding:12px}
   .sigwrap{position:relative;border:1.5px solid #bbb;border-radius:12px;height:160px;margin-top:6px;touch-action:none;background:#fff}
+  /* 簽名區：用力按或長按時不要跳出 iOS 的選字／拷貝／放大鏡 */
+  .sigwrap,.sigwrap *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;-webkit-user-drag:none}
+  .signing *:not(input){-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
   .sigwrap canvas{width:100%;height:100%;display:block;touch-action:none}
   .sigwrap .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#aaa;pointer-events:none;font-size:18px}
   .sigwrap .base{position:absolute;left:16px;right:16px;bottom:40px;border-bottom:1px dashed #ccc;pointer-events:none}
@@ -205,7 +208,7 @@ function done(){ const d=st.done; return `<main><div class="ok"><div class="mark
   <div class="sub" id="mailst" style="margin-top:14px;text-align:center">${mailLine(d)}</div>
   ${d.token?(st.fix?`<div class="fix"><div class="lbl">正確的 Email</div>${domChips('em2')}<input class="f" id="em2" type="email" inputmode="email" value="${esc(st.fixEmail)}" placeholder="例：name@gmail.com" autocomplete="email" autocapitalize="off" spellcheck="false">${st.err?`<div class="err">${esc(st.err)}</div>`:''}<button class="btn" id="rs" ${st.busy?'disabled':''}>${st.busy?'寄送中…':'改寄到這個 Email'}</button><button class="lnk" id="rsx">取消</button></div>`:`<button class="lnk" id="fix">Email 打錯了？按這裡改</button>`):''}</main>` }
 
-function render(){ $('#app').innerHTML=view(); bind() }
+function render(){ document.body.classList.remove('signing'); $('#app').innerHTML=view(); bind() }
 /* 換步驟時記一筆歷史，手機的「返回」會回上一步而不是離開頁面 */
 const GH=()=>false;
 function go(n,push=true){ st.step=n; if(push){ if(GH()) google.script.history.push({step:n},{}); else history.pushState({step:n},'') } }
@@ -258,9 +261,15 @@ async function send(){ if(need3()||st.busy) return; st.busy=true; st.err=''; ren
 function pad(c){ const r=c.getBoundingClientRect(), d=devicePixelRatio||1; c.width=r.width*d; c.height=r.height*d; const g=c.getContext('2d'); g.scale(d,d); g.lineWidth=3; g.lineCap='round'; g.lineJoin='round'; g.strokeStyle='#1a1a1a';
   if(st.sig){ const im=new Image(); im.onload=()=>g.drawImage(im,0,0,r.width,r.height); im.src=st.sig }
   let on=false,last=null,len=0; const pt=e=>{ const b=c.getBoundingClientRect(); return [e.clientX-b.left,e.clientY-b.top] };
-  c.onpointerdown=e=>{ on=true; last=pt(e); c.setPointerCapture(e.pointerId); const ph=document.querySelector('.ph'); if(ph) ph.remove(); e.preventDefault() };
+  // iOS 長按／用力按會選字或跳出拷貝選單：在簽名區把觸控預設動作全擋掉（畫線用 pointer 事件，不受影響）
+  const w=c.parentNode, stop=e=>{ if(e.cancelable) e.preventDefault() };
+  ['touchstart','touchmove','touchend'].forEach(t=>w.addEventListener(t,stop,{passive:false}));
+  ['contextmenu','selectstart','dragstart','gesturestart'].forEach(t=>w.addEventListener(t,stop));
+  const done=()=>document.body.classList.remove('signing');
+  c.onpointerdown=e=>{ on=true; last=pt(e); c.setPointerCapture(e.pointerId); document.body.classList.add('signing'); try{ getSelection().removeAllRanges(); const a=document.activeElement; if(a&&a.blur&&a!==document.body) a.blur() }catch(x){} const ph=document.querySelector('.ph'); if(ph) ph.remove(); e.preventDefault() };
   c.onpointermove=e=>{ if(!on) return; const p=pt(e); len+=Math.hypot(p[0]-last[0],p[1]-last[1]); g.beginPath(); g.moveTo(...last); g.lineTo(...p); g.stroke(); last=p };
-  c.onpointerup=c.onpointercancel=()=>{ if(!on) return; on=false; if(len<40) return; const o=document.createElement('canvas'); o.width=500; o.height=Math.round(500*c.height/c.width); const og=o.getContext('2d'); og.fillStyle='#fff'; og.fillRect(0,0,o.width,o.height); og.drawImage(c,0,0,o.width,o.height); st.sig=o.toDataURL('image/png'); upd3() } }
+  c.onlostpointercapture=done;
+  c.onpointerup=c.onpointercancel=()=>{ done(); if(!on) return; on=false; if(len<40) return; const o=document.createElement('canvas'); o.width=500; o.height=Math.round(500*c.height/c.width); const og=o.getContext('2d'); og.fillStyle='#fff'; og.fillRect(0,0,o.width,o.height); og.drawImage(c,0,0,o.width,o.height); st.sig=o.toDataURL('image/png'); upd3() } }
 render();
 /* 打開網頁就載入名單，搜尋在手機上做（不用每次等後台）；載入失敗才改問後台 */
 const VARIANT={'峯':'峰','鎭':'鎮','恒':'恆','臺':'台','眞':'真','羣':'群','綫':'線'};
